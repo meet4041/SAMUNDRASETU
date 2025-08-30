@@ -1,0 +1,225 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Samudra Setu — Fisheries Safety Advisory</title>
+  <meta name="description" content="Fishery safety advisories (wind, tide, and safety windows) for Gujarat's harbors." />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: {
+              50: '#f0f8ff',
+              100: '#e0f2ff',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          },
+          boxShadow: {
+            glow: '0 10px 30px rgba(2,132,199,0.25)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    #map { height: 52vh; min-height: 380px; border-radius: 1rem; }
+    .card { transition: transform .28s ease, box-shadow .28s ease; }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 18px 36px rgba(2,132,199,0.12); }
+    .pill { display:inline-flex; align-items:center; gap:.5rem; padding:.25rem .6rem; border-radius:999px; font-weight:600; font-size:.85rem }
+    .safe { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.16) }
+    .caution { background: rgba(245,158,11,0.08); color:#f59e0b; border:1px solid rgba(245,158,11,0.12) }
+    .warning { background: rgba(239,68,68,0.08); color:#ef4444; border:1px solid rgba(239,68,68,0.12) }
+    .danger { background: rgba(124,58,237,0.06); color:#7c3aed; border:1px solid rgba(124,58,237,0.12) }
+    .small { font-size: 0.85rem; }
+    .stat { font-weight: 800; font-size: 1.35rem; }
+    .muted { color: rgba(255,255,255,0.7); }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 text-slate-100">
+
+  <!-- Header / Nav -->
+  <header class="border-b border-white/5 bg-slate-900/40 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <a href="{% url 'index' %}" class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-2xl flex items-center justify-center shadow-glow">
+          <img src="{% static 'images/LightBlue.png' %}" alt="Logo" class="h-10 w-10 object-contain">
+        </div>
+        <div>
+          <p class="font-bold">Samudra Setu</p>
+          <p class="text-xs text-slate-400">Fishery Advisory</p>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm">
+        <a href="{% url 'index' %}" class="hover:underline">Home</a>
+        <a href="{% url 'alerts' %}" class="hover:underline">Alerts</a>
+        <a href="{% url 'safeplaces' %}" class="hover:underline">Safe Places</a>
+        <a href="{% url 'pollution' %}" class="hover:underline">Report Pollution</a>
+      </nav>
+
+      <div>
+        <button id="refreshBtn" class="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-semibold hover:bg-ocean-500">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-7xl mx-auto px-4 py-10 grid lg:grid-cols-3 gap-8">
+
+    <!-- Left: Controls & Harbor list -->
+    <section class="lg:col-span-1">
+      <div class="card rounded-2xl p-5 bg-slate-900/40 border border-white/6">
+        <h2 class="text-lg font-bold">Harbors & Safety</h2>
+        <p class="text-slate-400 text-sm mt-1">Live conditions for major fishing harbors. Click a harbor to view details and notify fishermen.</p>
+
+        <div class="mt-4">
+          <label class="text-xs text-slate-400">Auto-refresh</label>
+          <div class="mt-2 flex items-center gap-3">
+            <input id="autoRefresh" type="checkbox" checked class="w-5 h-5" />
+            <span class="text-sm muted">Every <span id="intervalLabel">5</span> mins</span>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-sm font-semibold">Harbors</h3>
+          <div id="harborList" class="mt-3 space-y-3 max-h-[56vh] overflow-auto pr-2">
+            <!-- populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Safety legend -->
+      <div class="mt-6 card rounded-2xl p-4 bg-slate-900/30 border border-white/6">
+        <h3 class="font-semibold">Legend</h3>
+        <div class="mt-3 flex flex-col gap-2 text-sm">
+          <div class="flex items-center gap-3"><span class="pill safe">SAFE</span> <span class="muted">Good conditions</span></div>
+          <div class="flex items-center gap-3"><span class="pill caution">CAUTION</span> <span class="muted">Exercise caution</span></div>
+          <div class="flex items-center gap-3"><span class="pill warning">WARNING</span> <span class="muted">High risk</span></div>
+          <div class="flex items-center gap-3"><span class="pill danger">DANGER</span> <span class="muted">Severe — avoid going out</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middle & Right: Map and advisory details -->
+    <section class="lg:col-span-2">
+      <div class="rounded-2xl p-4 bg-slate-900/40 border border-white/6 card">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <h3 class="text-lg font-bold">Sea Conditions Map</h3>
+            <p class="text-slate-400 text-sm">Markers indicate recommended safety for small fishing vessels.</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm muted">Updated: <span id="lastUpdated">—</span></p>
+            <p class="text-sm muted">Auto: <span id="autoState">On</span></p>
+          </div>
+        </div>
+
+        <div id="map" class="rounded-md overflow-hidden"></div>
+
+        <!-- Advisory & info -->
+        <div class="mt-6 grid md:grid-cols-3 gap-4">
+          <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
+            <p class="small text-slate-400">Selected Harbor</p>
+            <p id="selectedName" class="stat mt-2">—</p>
+            <p id="selectedStatus" class="mt-2 pill safe">—</p>
+          </div>
+
+          <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
+            <p class="small text-slate-400">Current Conditions</p>
+            <p class="mt-2 small"><strong>Wind:</strong> <span id="selWind">—</span> m/s</p>
+            <p class="mt-1 small"><strong>Temp:</strong> <span id="selTemp">—</span> °C</p>
+            <p class="mt-1 small"><strong>Rain (1h):</strong> <span id="selRain">—</span> mm</p>
+          </div>
+
+          <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
+            <p class="small text-slate-400">Tide & Advisory</p>
+            <p class="mt-2 small"><strong>Tide:</strong> <span id="selTide">—</span> m</p>
+            <p class="mt-1 small"><strong>Next High:</strong> <span id="selHigh">—</span></p>
+            <div class="mt-3 flex gap-2">
+              <button id="notifyBtn" class="rounded-xl px-3 py-2 bg-ocean-600 font-semibold">Notify Fishermen</button>
+              <button id="detailsBtn" class="rounded-xl px-3 py-2 border border-white/6">Open Details</button>
+            </div>
+            <p id="notifyStatus" class="text-xs muted mt-2"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 pb-10 text-center text-xs text-slate-500">©️ 2025 Setu Safety Gujarat — Fisheries Advisory</footer>
+
+  <script>
+    const HARBORS = [
+      { id: 'porbandar', label: 'Porbandar', lat: 21.6417, lon: 69.6293 },
+      { id: 'veraval', label: 'Veraval', lat: 20.8980, lon: 70.3591 },
+      { id: 'dwarka', label: 'Dwarka', lat: 22.2410, lon: 68.9680 },
+      { id: 'okha', label: 'Okha', lat: 22.4667, lon: 69.0500 },
+      { id: 'jakhau', label: 'Jakhau', lat: 22.7200, lon: 69.7540 }
+    ];
+
+    const THRESHOLDS = {
+      windWatch: 5, windWarning: 10, windDanger: 18,
+      tideWarning: 3.0, tideDanger: 4.0
+    };
+
+    let map, harborMarkers = [], selected = null;
+    let autoRefreshInterval = 5*60*1000;
+    document.getElementById('intervalLabel').innerText = Math.round(autoRefreshInterval/60000);
+
+    function severityFrom(vals){
+      if(vals.tide >= THRESHOLDS.tideDanger) return 'danger';
+      if(vals.wind >= THRESHOLDS.windDanger) return 'danger';
+      if(vals.wind >= THRESHOLDS.windWarning) return 'warning';
+      if(vals.tide >= THRESHOLDS.tideWarning) return 'warning';
+      if(vals.wind >= THRESHOLDS.windWatch) return 'caution';
+      if((vals.rain1h || 0) >= 20) return 'warning';
+      return 'safe';
+    }
+
+    function severityLabel(s){ return {safe:'SAFE',caution:'CAUTION',warning:'WARNING',danger:'DANGER'}[s]||'SAFE'; }
+    function severityClass(s){ return {safe:'safe',caution:'caution',warning:'warning',danger:'danger'}[s]||'safe'; }
+
+    function initMap(){
+      map=L.map('map',{preferCanvas:true}).setView([21.6,69.6],8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'©️ OpenStreetMap contributors'}).addTo(map);
+
+      HARBORS.forEach(h=>{
+        const icon=L.divIcon({className:'harbor-icon', html:`<svg width="34" height="34" viewBox="0 0 24 24" fill="#38bdf8"><path d="M12 2C8 2 5 6 5 9.5c0 5 7 11.5 7 11.5s7-6.5 7-11.5C19 6 16 2 12 2z"/></svg>`, iconSize:[34,34], iconAnchor:[17,34]});
+        const marker=L.marker([h.lat,h.lon],{icon}).addTo(map);
+        marker.on('click',()=>selectHarbor(h.id));
+        harborMarkers.push({id:h.id, marker, data:h});
+        marker.bindPopup(`<strong>${h.label}</strong>`);
+      });
+      const group=L.featureGroup(harborMarkers.map(h=>h.marker));
+      if(group.getLayers().length) map.fitBounds(group.getBounds().pad(0.12));
+    }
+
+    function selectHarbor(id){
+      const h = HARBORS.find(x=>x.id===id);
+      if(!h) return;
+      selected = h;
+      document.getElementById('selectedName').innerText = h.label;
+      document.getElementById('selectedStatus').innerText = '—';
+    }
+
+    window.onload = initMap;
+  </script>
+</body>
+</html>
