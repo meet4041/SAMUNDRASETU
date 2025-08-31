@@ -68,9 +68,11 @@
     .grid-overlay { background-size: 40px 40px, 40px 40px; mask-image: radial-gradient(circle at center, black 60%, transparent 100%); opacity:.25; }
   </style>
 </head>
+
 <body class="min-h-screen text-slate-100 bg-ocean-grad relative">
   <!-- Decorative background grid -->
   <div class="grid-overlay bg-grid absolute inset-0 pointer-events-none"></div>
+
   <!-- Navbar -->
   <header class="relative z-40">
     <nav class="mx-auto max-w-7xl px-4 py-5 flex items-center justify-between">
@@ -83,12 +85,14 @@
         <span class="sr-only">Open menu</span>
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
       </button>
+
       <ul id="menu" class="hidden md:flex items-center gap-8 text-sm">
-        <li><a class="link-fancy hover:text-white/90" href="{% url 'index' %}">Home</a></li>
         <li><a class="link-fancy hover:text-white/90" href="{% url 'alerts' %}">Alerts</a></li>
         <li><a class="link-fancy hover:text-white/90" href="{% url 'safeplaces' %}">Safe Places</a></li>
         <li><a class="link-fancy hover:text-white/90" href="{% url 'fisheries' %}">Fisheries</a></li>
+        <li><a class="link-fancy hover:text-white/90" href="{% url 'pollution' %}">Report Pollution</a></li>
       </ul>
+
       <div class="hidden md:flex items-center gap-3">
         <a href="#subscribe" class="btn-shine inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-4 py-2 border border-white/15 shadow-glow transition">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M2.25 6.75A2.25 2.25 0 0 1 4.5 4.5h15a2.25 2.25 0 0 1 2.25 2.25v10.5A2.25 2.25 0 0 1 19.5 19.5h-15A2.25 2.25 0 0 1 2.25 17.25V6.75Zm1.5 0 8.25 5.25L20.25 6.75m-16.5 9.75 4.87-3.105M20.25 16.5l-4.87-3.105"/></svg>
@@ -112,7 +116,7 @@
     <div class="grid md:grid-cols-2 gap-10 items-center">
       <div>
         <h1 class="text-4xl md:text-5xl font-black leading-tight tracking-tight mb-4">
-          Report <span class="bg-gradient-to-r from-ocean-300 via-ocean-400 to-ocean-200 bg-clip-text text-transparent">Setu Pollution</span>
+          Samudra <span class="bg-gradient-to-r from-ocean-300 via-ocean-400 to-ocean-200 bg-clip-text text-transparent">Setu Pollution</span>
         </h1>
         <p class="mb-6 text-slate-300 text-lg max-w-xl">
           Help us keep Gujarat's coastline clean and safe. Please describe the pollution incident below. Photos and location details help us respond faster.

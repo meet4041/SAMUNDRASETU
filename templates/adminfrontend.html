@@ -1,56 +1,87 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Samudra Setu Gujarat</title>
+
     <!-- TailwindCSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        ocean: {
-                            50: '#f0f8ff',
-                            100: '#e0f2ff',
-                            200: '#bae6fd',
-                            300: '#7dd3fc',
-                            400: '#38bdf8',
-                            500: '#0ea5e9',
-                            600: '#0284c7',
-                            700: '#0369a1',
-                            800: '#075985',
-                            900: '#0c4a6e',
-                        }
-                    }
-                }
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: {
+              50: '#f0f8ff',
+              100: '#e0f2ff',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
             }
-        };
-    </script>
+          },
+          boxShadow: {
+            glow: '0 0 0 2px rgba(255,255,255,0.06), 0 10px 30px rgba(2,132,199,0.35)'
+          },
+          backgroundImage: {
+            'ocean-grad': 'radial-gradient(1200px 600px at 10% 0%, rgba(56,189,248,0.25), transparent 50%), radial-gradient(900px 500px at 90% -10%, rgba(14,165,233,0.25), transparent 55%), linear-gradient(180deg, #031A2B 0%, #061E30 30%, #07263C 100%)',
+            'grid': 'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)'
+          }
+        }
+      }
+    };
+  </script>
+
+<style>
+    /* Subtle animated shine for buttons */
+    .btn-shine { position: relative; overflow: hidden; }
+    .btn-shine::after {
+      content: ""; position: absolute; inset: -150% -50% auto auto; width: 40%; height: 300%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.0) 0%, rgba(255,255,255,0.35) 40%, rgba(255,255,255,0.0) 80%);
+      transform: rotate(25deg); opacity: 0; transition: opacity .3s ease; pointer-events: none;
+    }
+    .btn-shine:hover::after { opacity: 1; animation: sweep 1s ease forwards; }
+    @keyframes sweep { to { transform: translateX(-220%) rotate(25deg); } }
+
+    /* Fancy underline on nav links */
+    .link-fancy { position: relative; }
+    .link-fancy::after {
+      content: ""; position: absolute; left: 0; bottom: -6px; height: 2px; width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #0ea5e9, #0369a1);
+      transform: scaleX(0); transform-origin: left; transition: transform .3s ease;
+    }
+    .link-fancy:hover::after { transform: scaleX(1); }
+
+    /* Card hover lift */
+    .card { transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease; }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(2,132,199,.25); }
+
+    /* Background grid overlay */
+    .grid-overlay { background-size: 40px 40px, 40px 40px; mask-image: radial-gradient(circle at center, black 60%, transparent 100%); opacity:.25; }
+</style>
+
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-    <!-- Header -->
-    <header class="bg-slate-800/50 backdrop-blur border-b border-white/10">
-        <div class="max-w-7xl mx-auto px-4 py-6">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="h-12 w-12 rounded-2xl bg-gradient-to-br from-ocean-400 to-ocean-700 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 text-white">
-                            <path d="M3 12s2-2 6-2 6 2 6 2 2 2 6 2v4c-4 0-6-2-6-2s-2-2-6-2-6 2-6 2v-4Z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="text-2xl font-bold">Setu Safety Admin</h1>
-                        <p class="text-slate-300 text-sm">Gujarat, India - Emergency Management</p>
-                    </div>
-                </div>
-                <a href="/" class="px-4 py-2 bg-ocean-600 hover:bg-ocean-700 rounded-lg transition-colors">
-                    ← Back to Home
-                </a>
-            </div>
-        </div>
-    </header>
+    <body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+    <!-- Decorative background grid -->
+  <div class="grid-overlay bg-grid absolute inset-0 pointer-events-none"></div>
+
+    <!-- Navbar -->
+  <header class="relative z-40">
+    <nav class="mx-auto max-w-7xl px-4 py-5 flex items-center justify-between">
+      <a href="{% url 'index' %}" class="flex items-center gap-3 group">
+        <img src="{% static 'images/White.png' %}"
+            alt="SamudraSetu Logo" 
+            class="w-auto h-20 object-contain">
+      </a>
+    </nav>
+  </header>
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 py-8">
@@ -165,6 +196,10 @@
             </div>
         </div>
     </main>
+
+    <footer>
+        <div class="text-center text-xs text-slate-500 pb-8">©️ 2025 SamudraSetu Safety Gujarat</div>
+    </footer>
 
     <script>
         // Load subscribers list

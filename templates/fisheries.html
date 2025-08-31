@@ -1,17 +1,15 @@
 {% load static %}
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Samudra Setu — Fisheries Safety Advisory</title>
-  <meta name="description" content="Fishery safety advisories (wind, tide, and safety windows) for Gujarat's harbors." />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Samudra Setu Gujarat — Stay Safe on the Shore</title>
+  <meta name="description" content="Real-time flood alerts, safe place finder, fishery advisories, and pollution reporting for Gujarat's coastline." />
+  
+  <!-- TailwindCSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Leaflet -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -31,12 +29,19 @@
             }
           },
           boxShadow: {
-            glow: '0 10px 30px rgba(2,132,199,0.25)'
+            glow: '0 0 0 2px rgba(255,255,255,0.06), 0 10px 30px rgba(2,132,199,0.35)'
+          },
+          backgroundImage: {
+            'ocean-grad': 'radial-gradient(1200px 600px at 10% 0%, rgba(56,189,248,0.25), transparent 50%), radial-gradient(900px 500px at 90% -10%, rgba(14,165,233,0.25), transparent 55%), linear-gradient(180deg, #031A2B 0%, #061E30 30%, #07263C 100%)',
+            'grid': 'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)'
           }
         }
       }
     };
   </script>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 
   <style>
     #map { height: 52vh; min-height: 380px; border-radius: 1rem; }
@@ -54,29 +59,46 @@
 </head>
 <body class="min-h-screen bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 text-slate-100">
 
-  <!-- Header / Nav -->
-  <header class="border-b border-white/5 bg-slate-900/40 sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-      <a href="{% url 'index' %}" class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-2xl flex items-center justify-center shadow-glow">
-          <img src="{% static 'images/LightBlue.png' %}" alt="Logo" class="h-10 w-10 object-contain">
-        </div>
-        <div>
-          <p class="font-bold">Samudra Setu</p>
-          <p class="text-xs text-slate-400">Fishery Advisory</p>
-        </div>
+  </head>
+<body class="min-h-screen text-slate-100 bg-ocean-grad relative">
+  <!-- Decorative background grid -->
+  <div class="grid-overlay bg-grid absolute inset-0 pointer-events-none"></div>
+
+  <!-- Navbar -->
+  <header class="relative z-40">
+    <nav class="mx-auto max-w-7xl px-4 py-5 flex items-center justify-between">
+      <a href="{% url 'index' %}" class="flex items-center gap-3 group">
+        <img src="{% static 'images/White.png' %}"
+            alt="SamudraSetu Logo" 
+            class="w-auto h-20 object-contain">
       </a>
+      <button id="menuBtn" class="md:hidden inline-flex items-center justify-center rounded-xl border border-white/10 px-3 py-2 hover:bg-white/5">
+        <span class="sr-only">Open menu</span>
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+      </button>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm">
-        <a href="{% url 'index' %}" class="hover:underline">Home</a>
-        <a href="{% url 'alerts' %}" class="hover:underline">Alerts</a>
-        <a href="{% url 'safeplaces' %}" class="hover:underline">Safe Places</a>
-        <a href="{% url 'pollution' %}" class="hover:underline">Report Pollution</a>
-      </nav>
+      <ul id="menu" class="hidden md:flex items-center gap-8 text-sm">
+        <li><a class="link-fancy hover:text-white/90" href="{% url 'alerts' %}">Alerts</a></li>
+        <li><a class="link-fancy hover:text-white/90" href="{% url 'safeplaces' %}">Safe Places</a></li>
+        <li><a class="link-fancy hover:text-white/90" href="{% url 'fisheries' %}">Fisheries</a></li>
+        <li><a class="link-fancy hover:text-white/90" href="{% url 'pollution' %}">Report Pollution</a></li>
+      </ul>
 
-      <div>
-        <button id="refreshBtn" class="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-semibold hover:bg-ocean-500">Refresh</button>
+      <div class="hidden md:flex items-center gap-3">
+        <a href="#subscribe" class="btn-shine inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-4 py-2 border border-white/15 shadow-glow transition">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M2.25 6.75A2.25 2.25 0 0 1 4.5 4.5h15a2.25 2.25 0 0 1 2.25 2.25v10.5A2.25 2.25 0 0 1 19.5 19.5h-15A2.25 2.25 0 0 1 2.25 17.25V6.75Zm1.5 0 8.25 5.25L20.25 6.75m-16.5 9.75 4.87-3.105M20.25 16.5l-4.87-3.105"/></svg>
+          <span class="font-semibold">Get SMS Alerts</span>
+        </a>
       </div>
+    </nav>
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="md:hidden hidden mx-4 mb-4 rounded-2xl border border-white/10 bg-white/5 backdrop-blur p-4">
+      <ul class="space-y-3">
+        <li><a class="block link-fancy py-2" href="{% url 'alerts' %}">Alerts</a></li>
+        <li><a class="block link-fancy py-2" href="{% url 'safeplaces' %}">Safe Places</a></li>
+        <li><a class="block link-fancy py-2" href="{% url 'fisheries' %}">Fisheries</a></li>
+        <li><a class="block link-fancy py-2" href="{% url 'pollution' %}">Report Pollution</a></li>
+      </ul>
     </div>
   </header>
 
@@ -115,6 +137,13 @@
           <div class="flex items-center gap-3"><span class="pill danger">DANGER</span> <span class="muted">Severe — avoid going out</span></div>
         </div>
       </div>
+      <br>
+      <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
+        <p>🌡️ Temperature: <span id="selTemp">—</span></p>
+        <p>💨 Wind: <span id="selWind">—</span></p>
+        <p>🌧️ Rain: <span id="selRain">—</span></p>
+        <p>Status: <span id="selectedStatus" class="pill safe"></span></p>
+      </div>
     </section>
 
     <!-- Middle & Right: Map and advisory details -->
@@ -134,20 +163,7 @@
         <div id="map" class="rounded-md overflow-hidden"></div>
 
         <!-- Advisory & info -->
-        <div class="mt-6 grid md:grid-cols-3 gap-4">
-          <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
-            <p class="small text-slate-400">Selected Harbor</p>
-            <p id="selectedName" class="stat mt-2">—</p>
-            <p id="selectedStatus" class="mt-2 pill safe">—</p>
-          </div>
-
-          <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
-            <p class="small text-slate-400">Current Conditions</p>
-            <p class="mt-2 small"><strong>Wind:</strong> <span id="selWind">—</span> m/s</p>
-            <p class="mt-1 small"><strong>Temp:</strong> <span id="selTemp">—</span> °C</p>
-            <p class="mt-1 small"><strong>Rain (1h):</strong> <span id="selRain">—</span> mm</p>
-          </div>
-
+        <br>
           <div class="rounded-xl p-4 bg-slate-900/30 border border-white/6">
             <p class="small text-slate-400">Tide & Advisory</p>
             <p class="mt-2 small"><strong>Tide:</strong> <span id="selTide">—</span> m</p>
@@ -162,64 +178,148 @@
       </div>
     </section>
   </main>
+<!-- Subscribe / Twilio CTA (placeholder) -->
+  <section id="subscribe" class="mx-auto max-w-7xl px-4 pb-16">
+    <div class="rounded-3xl border border-white/10 bg-gradient-to-r from-white/5 to-white/10 p-6 md:p-8 card">
+      <div class="md:flex items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <h3 class="text-xl font-bold">Get instant SMS alerts</h3>
+          <p class="text-slate-300 text-sm mt-1">Subscribe with your phone number to receive automated flood warnings (powered by Twilio).</p>
+        </div>
+        <form id="smsForm" class="mt-4 md:mt-0 flex w-full md:w-auto gap-3">
+          <input type="tel" id="phoneNumber" placeholder="Enter mobile number" 
+                 class="flex-1 md:w-80 rounded-xl px-4 py-3 bg-slate-900/60 border border-white/10 focus:outline-none focus:ring-2 focus:ring-ocean-400" 
+                 required />
+          <button type="submit" class="btn-shine rounded-xl px-5 py-3 font-semibold bg-gradient-to-br from-ocean-400 to-ocean-600 shadow-glow">Subscribe</button>
+        </form>
+      </div>
+      
+      <!-- Status message -->
+      <div id="smsStatus" class="mt-4 hidden">
+        <div id="smsSuccess" class="hidden p-3 rounded-xl bg-green-500/20 border border-green-400/30 text-green-200 text-sm"></div>
+        <div id="smsError" class="hidden p-3 rounded-xl bg-red-500/20 border border-red-400/30 text-red-200 text-sm"></div>
+      </div>
+      </div>
+    </div>
+  </section>
 
-  <footer class="max-w-7xl mx-auto px-4 pb-10 text-center text-xs text-slate-500">©️ 2025 Setu Safety Gujarat — Fisheries Advisory</footer>
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/60 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-4 py-10 grid md:grid-cols-3 gap-8 text-sm">
+      <div>
+        <p class="font-extrabold text-lg">Samudra Setu</p>
+        <p class="text-slate-400 mt-2">Hackathon Prototype · Gujarat, India</p>
+      </div>
+      <div>
+        <p class="font-bold mb-2">Quick Links</p>
+        <ul class="space-y-1 text-slate-300">
+          <li><a class="hover:underline" href="{% url 'alerts' %}">Alerts</a></li>
+          <li><a class="hover:underline" href="{% url 'safeplaces' %}">Safe Places</a></li>
+          <li><a class="hover:underline" href="{% url 'fisheries' %}">Fisheries</a></li>
+          <li><a class="hover:underline" href="{% url 'pollution' %}">Report Pollution</a></li>
+          <li><a class="hover:underline" href="{% url 'adminfrontend' %}">Admin</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="font-bold mb-2">Contact</p>
+        <p class="text-slate-300">samudra-setu@hackathon.dev</p>
+      </div>
+    </div>
+    <div class="text-center text-xs text-slate-500 pb-8">©️ 2025 SamudraSetu Safety Gujarat</div>
+  </footer>
+  
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
-  <script>
-    const HARBORS = [
-      { id: 'porbandar', label: 'Porbandar', lat: 21.6417, lon: 69.6293 },
-      { id: 'veraval', label: 'Veraval', lat: 20.8980, lon: 70.3591 },
-      { id: 'dwarka', label: 'Dwarka', lat: 22.2410, lon: 68.9680 },
-      { id: 'okha', label: 'Okha', lat: 22.4667, lon: 69.0500 },
-      { id: 'jakhau', label: 'Jakhau', lat: 22.7200, lon: 69.7540 }
+<script>
+
+async function getWeather(lat, lon) {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const c = data.current_weather;
+
+    // ---------- Map setup ----------
+    const map = L.map('map').setView([22.5, 70.5], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '©️ OpenStreetMap contributors' }).addTo(map);
+
+    // Gujarat polygon (approx bounding box, replace with GeoJSON for exact boundary)
+    const gujaratBounds = [
+      [20.5, 68.0],
+      [24.7, 68.0],
+      [24.7, 74.5],
+      [20.5, 74.5]
     ];
+    L.polygon(gujaratBounds, { color: "blue", weight: 2, fillOpacity: 0.05 }).addTo(map);
 
-    const THRESHOLDS = {
-      windWatch: 5, windWarning: 10, windDanger: 18,
-      tideWarning: 3.0, tideDanger: 4.0
-    };
+    // Example marker: Porbandar
+    L.marker([21.6417, 69.6293]).addTo(map).bindPopup("Porbandar - Coastal Safety Point");
 
-    let map, harborMarkers = [], selected = null;
-    let autoRefreshInterval = 5*60*1000;
-    document.getElementById('intervalLabel').innerText = Math.round(autoRefreshInterval/60000);
+    // Update weather spans
+    document.getElementById("selTemp").innerText = `${c.temperature} °C`;
+    document.getElementById("selWind").innerText = `${c.windspeed} m/s`;
+    document.getElementById("selRain").innerText = `${c.precipitation ?? 0} mm`;
 
-    function severityFrom(vals){
-      if(vals.tide >= THRESHOLDS.tideDanger) return 'danger';
-      if(vals.wind >= THRESHOLDS.windDanger) return 'danger';
-      if(vals.wind >= THRESHOLDS.windWarning) return 'warning';
-      if(vals.tide >= THRESHOLDS.tideWarning) return 'warning';
-      if(vals.wind >= THRESHOLDS.windWatch) return 'caution';
-      if((vals.rain1h || 0) >= 20) return 'warning';
-      return 'safe';
+    // Update status pill dynamically
+    const statusEl = document.getElementById("selectedStatus");
+    
+    if (c.temperature >= 16 && c.temperature <= 28) {
+      statusEl.innerText = "SAFE";
+      statusEl.className = "pill safe";
+    } 
+    else if (c.temperature >= 29 && c.temperature <= 37) {
+      statusEl.innerText = "CAUTION";
+      statusEl.className = "pill caution";
+    } 
+    else if (c.temperature > 37) {
+      statusEl.innerText = "WARNING";
+      statusEl.className = "pill warning";
+    } 
+    else if (c.temperature < 15) {
+      statusEl.innerText = "DANGER";
+      statusEl.className = "pill danger";
     }
 
-    function severityLabel(s){ return {safe:'SAFE',caution:'CAUTION',warning:'WARNING',danger:'DANGER'}[s]||'SAFE'; }
-    function severityClass(s){ return {safe:'safe',caution:'caution',warning:'warning',danger:'danger'}[s]||'safe'; }
+    // Last updated timestamp
+    document.getElementById("lastUpdated").innerText = new Date().toLocaleTimeString();
 
-    function initMap(){
-      map=L.map('map',{preferCanvas:true}).setView([21.6,69.6],8);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'©️ OpenStreetMap contributors'}).addTo(map);
+  } catch (e) {
+    console.error(e);
+    document.getElementById("selectedStatus").innerText = "⚠️ Error fetching weather";
+    document.getElementById("lastUpdated").innerText = "—";
+  }
+}
 
-      HARBORS.forEach(h=>{
-        const icon=L.divIcon({className:'harbor-icon', html:`<svg width="34" height="34" viewBox="0 0 24 24" fill="#38bdf8"><path d="M12 2C8 2 5 6 5 9.5c0 5 7 11.5 7 11.5s7-6.5 7-11.5C19 6 16 2 12 2z"/></svg>`, iconSize:[34,34], iconAnchor:[17,34]});
-        const marker=L.marker([h.lat,h.lon],{icon}).addTo(map);
-        marker.on('click',()=>selectHarbor(h.id));
-        harborMarkers.push({id:h.id, marker, data:h});
-        marker.bindPopup(`<strong>${h.label}</strong>`);
-      });
-      const group=L.featureGroup(harborMarkers.map(h=>h.marker));
-      if(group.getLayers().length) map.fitBounds(group.getBounds().pad(0.12));
-    }
+function detectLocation() {
+  const defaultLat = 21;      // Gujarat coast fallback
+  const defaultLon = 70.25;
 
-    function selectHarbor(id){
-      const h = HARBORS.find(x=>x.id===id);
-      if(!h) return;
-      selected = h;
-      document.getElementById('selectedName').innerText = h.label;
-      document.getElementById('selectedStatus').innerText = '—';
-    }
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        getWeather(lat, lon);
+        setInterval(() => getWeather(lat, lon), 300000); // refresh every 5 mins
+      },
+      err => {
+        getWeather(defaultLat, defaultLon);
+        setInterval(() => getWeather(defaultLat, defaultLon), 300000);
+      }
+    );
+  } else {
+    getWeather(defaultLat, defaultLon);
+    setInterval(() => getWeather(defaultLat, defaultLon), 300000);
+  }
+}
 
-    window.onload = initMap;
-  </script>
+// Run on page load
+window.onload = detectLocation;
+
+// Manual refresh button
+document.getElementById("refreshBtn")?.addEventListener("click", () => detectLocation());
+</script>
+
 </body>
 </html>
